@@ -1,0 +1,9 @@
+{
+  "appId": "com.gti.game",
+  "appName": "GTI",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false
+  }
+}
