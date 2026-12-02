@@ -1,0 +1,14 @@
+  function startGame(e) {
+    if (e) e.preventDefault();
+    if (running) return;
+    try { initAudio(); } catch (err) {}
+    titleScreen.style.display = 'none';
+    hud.style.display = 'block';
+    touchControls.style.display = 'block';
+    running = true;
+    showToast('WELCOME TO GTI');
+  }
+
+  const startBtn = document.getElementById('startBtn');
+  startBtn.addEventListener('click', startGame);
+  startBtn.addEventListener('touchend', startGame, { passive: false });
