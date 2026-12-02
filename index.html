@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>GTI — Vice Open World</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d051a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #fff;
+      touch-action: none;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* Title Screen */
+    #titleScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 30%, #ff4da6 0%, #6a1b9a 45%, #0d051a 100%);
+      text-align: center;
+      padding: 24px;
+    }
+    .logo-wrap {
+      margin-bottom: 18px;
+    }
+    .logo-title {
+      font-size: clamp(64px, 16vw, 128px);
+      font-weight: 900;
+      letter-spacing: 6px;
+      font-style: italic;
+      background: linear-gradient(180deg, #fff59d 0%, #ff8a65 45%, #ff2e93 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 6px 20px rgba(255, 46, 147, 0.7));
+      line-height: 1;
+    }
+    .logo-sub {
+      font-size: 14px;
+      letter-spacing: 6px;
+      text-transform: uppercase;
+      color: #7ef9ff;
+      text-shadow: 0 0 12px rgba(126, 249, 255, 0.8);
+      margin-top: 6px;
+    }
+    #startBtn {
+      margin-top: 28px;
+      padding: 16px 46px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #0d051a;
+      background: linear-gradient(90deg, #7ef9ff, #ff4da6);
+      border: none;
+      border-radius: 50px;
+      box-shadow: 0 0 28px rgba(255, 77, 166, 0.75);
+      cursor: pointer;
+    }
+    #startBtn:active {
+      transform: scale(0.96);
+    }
+    .controls-hint {
+      margin-top: 26px;
+      max-width: 460px;
+      font-size: 13px;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, 0.82);
+      background: rgba(0, 0, 0, 0.35);
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    /* HUD */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: none;
+      padding: env(safe-area-inset-top, 12px) env(safe-area-inset-right, 12px) env(safe-area-inset-bottom, 12px) env(safe-area-inset-left, 12px);
+    }
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 10px 14px;
+    }
+    .hud-left {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .cash-box {
+      font-size: 24px;
+      font-weight: 900;
+      color: #69f0ae;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+      letter-spacing: 1px;
+    }
+    .health-bar-bg {
+      width: 150px;
+      height: 10px;
+      background: rgba(0, 0, 0, 0.6);
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+    #healthFill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #ff1744, #ff9100, #00e676);
+      transition: width 0.15s;
+    }
+    .nitro-bar-bg {
+      width: 150px;
+      height: 7px;
+      background: rgba(0, 0, 0, 0.6);
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid rgba(126, 249, 255, 0.35);
+    }
+    #nitroFill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #00e5ff, #ff4da6);
+    }
+    .stars-box {
+      font-size: 22px;
+      letter-spacing: 3px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+      text-align: right;
+    }
+    .speed-box {
+      font-size: 13px;
+      font-weight: 700;
+      color: #7ef9ff;
+      text-align: right;
+      margin-top: 4px;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+    }
+    #missionBanner {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 12px) + 64px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(13, 5, 26, 0.82);
+      border: 1px solid #ff4da6;
+      color: #fff;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      box-shadow: 0 0 16px rgba(255, 77, 166, 0.45);
+      white-space: nowrap;
+      display: none;
+    }
+    #toast {
+      position: fixed;
+      top: 42%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 28px;
+      font-weight: 900;
+      font-style: italic;
+      color: #fff59d;
+      text-shadow: 0 4px 20px rgba(255, 46, 147, 0.95);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s;
+      text-align: center;
+    }
+
+    /* Minimap */
+    #minimap {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 12px) + 66px);
+      right: calc(env(safe-area-inset-right, 12px) + 14px);
+      width: 112px;
+      height: 112px;
+      border-radius: 16px;
+      border: 2px solid rgba(126, 249, 255, 0.7);
+      background: rgba(10, 6, 20, 0.75);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Touch Controls */
+    #touchControls {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      display: none;
+    }
+    #joyZone {
+      position: fixed;
+      left: calc(env(safe-area-inset-left, 12px) + 20px);
+      bottom: calc(env(safe-area-inset-bottom, 12px) + 24px);
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(126, 249, 255, 0.4);
+      pointer-events: auto;
+      touch-action: none;
+    }
+    #joyKnob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 54px;
+      height: 54px;
+      margin-left: -27px;
+      margin-top: -27px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #7ef9ff, #ff4da6);
+      box-shadow: 0 0 16px rgba(126, 249, 255, 0.7);
+      pointer-events: none;
+    }
+    .action-pad {
+      position: fixed;
+      right: calc(env(safe-area-inset-right, 12px) + 18px);
+      bottom: calc(env(safe-area-inset-bottom, 12px) + 22px);
+      display: grid;
+      grid-template-columns: repeat(2, 64px);
+      gap: 12px;
+      pointer-events: auto;
+    }
+    .tbtn {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      background: rgba(13, 5, 26, 0.65);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    .tbtn:active, .tbtn.active {
+      transform: scale(0.92);
+      border-color: #7ef9ff;
+      background: rgba(255, 77, 166, 0.75);
+    }
+    .tbtn-nitro { border-color: #00e5ff; color: #7ef9ff; }
+    .tbtn-car { border-color: #ffea00; color: #fff59d; }
+    .tbtn-drift { border-color: #ff4da6; color: #ff80ab; }
+    .tbtn-radio { border-color: #b388ff; color: #e0b3ff; }
+
+    /* Wasted Overlay */
+    #wastedOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      background: rgba(10, 0, 15, 0.78);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    #wastedOverlay h1 {
+      font-size: 64px;
+      font-weight: 900;
+      font-style: italic;
+      color: #ff1744;
+      text-shadow: 0 0 30px rgba(255, 23, 68, 0.85);
+      letter-spacing: 4px;
+    }
+    #respawnBtn {
+      margin-top: 22px;
+      padding: 14px 36px;
+      font-size: 16px;
+      font-weight: 800;
+      border-radius: 40px;
+      border: none;
+      background: #7ef9ff;
+      color: #0d051a;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="game"></canvas>
+
+  <!-- Title Screen -->
+  <div id="titleScreen">
+    <div class="logo-wrap">
+      <div class="logo-title">GTI</div>
+      <div class="logo-sub">Vice Sunset Open World</div>
+    </div>
+    <button id="startBtn">PLAY GTI</button>
+    <div class="controls-hint">
+      <b>Mobile:</b> Left Joystick to move/steer • <b>CAR</b> enter/exit • <b>NITRO</b> boost • <b>DRIFT</b> handbrake • <b>RADIO</b> Vice FM<br/>
+      <b>Desktop:</b> WASD / Arrows • <b>E/F</b> Car • <b>Shift</b> Nitro • <b>Space</b> Drift • <b>R</b> Radio
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-top">
+      <div class="hud-left">
+        <div class="cash-box" id="cashDisplay">$500</div>
+        <div class="health-bar-bg"><div id="healthFill"></div></div>
+        <div class="nitro-bar-bg"><div id="nitroFill"></div></div>
+      </div>
+      <div>
+        <div class="stars-box" id="starsDisplay">☆☆☆☆☆</div>
+        <div class="speed-box" id="speedDisplay">ON FOOT</div>
+      </div>
+    </div>
+    <div id="missionBanner">MISSION ACTIVE</div>
+    <div id="toast"></div>
+    <canvas id="minimap" width="112" height="112"></canvas>
+  </div>
+
+  <!-- Touch Controls -->
+  <div id="touchControls">
+    <div id="joyZone"><div id="joyKnob"></div></div>
+    <div class="action-pad">
+      <button class="tbtn tbtn-car" id="btnCar">CAR</button>
+      <button class="tbtn tbtn-nitro" id="btnNitro">NITRO</button>
+      <button class="tbtn tbtn-radio" id="btnRadio">RADIO</button>
+      <button class="tbtn tbtn-drift" id="btnDrift">DRIFT</button>
+    </div>
+  </div>
+
+  <!-- Wasted Overlay -->
+  <div id="wastedOverlay">
+    <h1>WASTED</h1>
+    <p style="margin-top:8px;color:#ccc;">Hospital Bill: -$150</p>
+    <button id="respawnBtn">RESPAWN</button>
+  </div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const miniCanvas = document.getElementById('minimap');
+  const mctx = miniCanvas.getContext('2d');
+
+  const titleScreen = document.getElementById('titleScreen');
+  const hud = document.getElementById('hud');
+  const touchControls = document.getElementById('touchControls');
+  const wastedOverlay = document.getElementById('wastedOverlay');
+  const cashDisplay = document.getElementById('cashDisplay');
+  const healthFill = document.getElementById('healthFill');
+  const nitroFill = document.getElementById('nitroFill');
+  const starsDisplay = document.getElementById('starsDisplay');
+  const speedDisplay = document.getElementById('speedDisplay');
+  const missionBanner = document.getElementById('missionBanner');
+  const toastEl = document.getElementById('toast');
+
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W;
+    canvas.height = H;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // World constants
+  const WORLD = 2800;
+  const BLOCK = 400;
+  const ROAD = 110;
+  const BEACH_X = 2280;
+  const OCEAN_X = 2500;
+
+  // Audio Engine (Web Audio API)
+  let audioCtx = null;
+  let radioOn = false;
+  let radioTimer = null;
+  const synthNotes = [130.81, 164.81, 196.0, 246.94, 220.0, 196.0, 164.81, 146.83];
+  let noteStep = 0;
+
+  function initAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function playTone(freq, dur, type = 'sawtooth', vol = 0.08) {
+    if (!audioCtx) return;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    g.gain.setValueAtTime(vol, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g);
+    g.connect(audioCtx.destination);
+    o.start();
+    o.stop(audioCtx.currentTime + dur);
+  }
+
+  function toggleRadio() {
+    initAudio();
+    radioOn = !radioOn;
+    showToast(radioOn ? 'VICE FM: ON' : 'VICE FM: OFF');
+    if (radioOn) {
+      radioTimer = setInterval(() => {
+        if (!radioOn || !running) return;
+        const n = synthNotes[noteStep % synthNotes.length];
+        playTone(n, 0.22, 'sawtooth', 0.045);
+        if (noteStep % 2 === 0) playTone(n * 2, 0.14, 'triangle', 0.03);
+        noteStep++;
+      }, 240);
+    } else if (radioTimer) {
+      clearInterval(radioTimer);
+      radioTimer = null;
+    }
+  }
+
+  // Toast helper
+  let toastTimeout = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.style.opacity = '1';
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => { toastEl.style.opacity = '0'; }, 1600);
+  }
+
+  // Generate City Buildings, Palms, Pickups, Missions
+  const buildings = [];
+  const palms = [];
+  const buildingColors = [
+    { wall: '#281845', roof: '#3e2469', neon: '#ff4da6' },
+    { wall: '#1a2347', roof: '#26386e', neon: '#00e5ff' },
+    { wall: '#3b1942', roof: '#5a2463', neon: '#ff9100' },
+    { wall: '#1d2d44', roof: '#2d4769', neon: '#69f0ae' },
+    { wall: '#311b3f', roof: '#4d2b63', neon: '#ffea00' }
+  ];
+
+  for (let gx = 0; gx < 5; gx++) {
+    for (let gy = 0; gy < 6; gy++) {
+      const bx = gx * BLOCK + ROAD;
+      const by = gy * BLOCK + ROAD;
+      const bw = BLOCK - ROAD - 24;
+      const bh = BLOCK - ROAD - 24;
+      if (bx + bw > BEACH_X - 40) continue;
+
+      // Split each block into 2 buildings
+      const c1 = buildingColors[(gx + gy) % buildingColors.length];
+      const c2 = buildingColors[(gx * 2 + gy + 1) % buildingColors.length];
+      buildings.push({
+        x: bx + 12, y: by + 12, w: bw * 0.46, h: bh - 12,
+        height: 24 + ((gx * 17 + gy * 31) % 34), ...c1
+      });
+      buildings.push({
+        x: bx + bw * 0.52, y: by + 12, w: bw * 0.44, h: bh - 12,
+        height: 20 + ((gx * 23 + gy * 13) % 38), ...c2
+      });
+    }
+  }
+
+  // Palm trees along the beach boardwalk
+  for (let y = 120; y < WORLD - 120; y += 170) {
+    palms.push({ x: BEACH_X + 35 + (y % 40), y });
+    palms.push({ x: BEACH_X - 24, y: y + 70 });
+  }
+
+  // Entities
+  const player = {
+    x: 455, y: 455, angle: 0, speed: 0,
+    hp: 100, cash: 500, wanted: 0, wantedTimer: 0,
+    nitro: 100, inCar: null
+  };
+
+  const carPalette = ['#ff2e93', '#00e5ff', '#ffea00', '#ff6d00', '#76ff03', '#ffffff', '#b388ff'];
+  const cars = [];
+  const peds = [];
+  const pickups = [];
+  const skidMarks = [];
+  const particles = [];
+
+  function spawnCar(x, y, isPolice = false, color = null) {
+    cars.push({
+      x, y, angle: Math.random() * Math.PI * 2,
+      speed: 0, vx: 0, vy: 0,
+      w: 28, h: 52,
+      color: isPolice ? '#111827' : (color || carPalette[Math.floor(Math.random() * carPalette.length)]),
+      isPolice,
+      aiDir: Math.floor(Math.random() * 4),
+      aiTimer: 60 + Math.random() * 120,
+      sirenPhase: Math.random() * 10
+    });
+  }
+
+  // Initial starter sports car near player
+  spawnCar(520, 455, false, '#ff2e93');
+  spawnCar(455, 540, false, '#00e5ff');
+
+  // Traffic cars
+  for (let i = 0; i < 16; i++) {
+    const rx = (1 + Math.floor(Math.random() * 4)) * BLOCK + ROAD * 0.5;
+    const ry = (1 + Math.floor(Math.random() * 5)) * BLOCK + ROAD * 0.5;
+    spawnCar(rx, ry, false);
+  }
+
+  // Pedestrians
+  for (let i = 0; i < 28; i++) {
+    peds.push({
+      x: 150 + Math.random() * (BEACH_X - 180),
+      y: 150 + Math.random() * (WORLD - 300),
+      angle: Math.random() * Math.PI * 2,
+      color: carPalette[i % carPalette.length],
+      alive: true,
+      respawn: 0
+    });
+  }
+
+  // Pickups (cash & medkits)
+  function spawnPickups() {
+    pickups.length = 0;
+    for (let i = 0; i < 18; i++) {
+      pickups.push({
+        x: 160 + Math.random() * (BEACH_X - 160),
+        y: 160 + Math.random() * (WORLD - 320),
+        type: i % 4 === 0 ? 'health' : 'cash',
+        active: true
+      });
+    }
+  }
+  spawnPickups();
+
+  // Missions
+  const missionBeacons = [
+    { id: 'rush', name: 'Checkpoint Rush', x: 855, y: 455, color: '#00e5ff', reward: 600 },
+    { id: 'grab', name: 'Cash Grab', x: 1655, y: 1255, color: '#69f0ae', reward: 800 },
+    { id: 'getaway', name: 'Beach Getaway', x: 1255, y: 2055, color: '#ff4da6', reward: 1000 }
+  ];
+  let activeMission = null;
+
+  function startMission(beacon) {
+    if (activeMission) return;
+    playTone(520, 0.18, 'triangle', 0.1);
+    setTimeout(() => playTone(780, 0.25, 'triangle', 0.1), 120);
+    if (beacon.id === 'rush') {
+      activeMission = {
+        type: 'rush',
+        name: 'Checkpoint Rush',
+        targetX: 2055, targetY: 1655,
+        timer: 30, reward: beacon.reward
+      };
+      showToast('CHECKPOINT RUSH! DRIVE TO CYAN TARGET');
+    } else if (beacon.id === 'grab') {
+      activeMission = {
+        type: 'grab',
+        name: 'Cash Grab',
+        targetX: 455, targetY: 1655,
+        timer: 35, reward: beacon.reward
+      };
+      showToast('CASH GRAB! REACH THE STASH');
+    } else {
+      player.wanted = Math.max(player.wanted, 3);
+      player.wantedTimer = 900;
+      activeMission = {
+        type: 'getaway',
+        name: 'Beach Getaway',
+        targetX: BEACH_X + 60, targetY: 450,
+        timer: 40, reward: beacon.reward
+      };
+      showToast('GETAWAY! ESCAPE TO NORTH BEACH');
+    }
+    missionBanner.style.display = 'block';
+  }
+
+  // Input Handling (Keyboard + Touch)
+  const keys = {};
+  const touchState = { dx: 0, dy: 0, nitro: false, drift: false };
+
+  window.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    keys[k] = true;
+    if (k === 'e' || k === 'f') toggleCar();
+    if (k === 'r') toggleRadio();
+  });
+  window.addEventListener('keyup', e => {
+    keys[e.key.toLowerCase()] = false;
+  });
+
+  // Virtual Joystick
+  const joyZone = document.getElementById('joyZone');
+  const joyKnob = document.getElementById('joyKnob');
+  let joyId = null;
+
+  function updateJoy(clientX, clientY) {
+    const rect = joyZone.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const maxR = rect.width * 0.42;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
+    }
+    joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    touchState.dx = dx / maxR;
+    touchState.dy = dy / maxR;
+  }
+
+  joyZone.addEventListener('touchstart', e => {
+    e.preventDefault();
+    initAudio();
+    const t = e.changedTouches[0];
+    joyId = t.identifier;
+    updateJoy(t.clientX, t.clientY);
+  }, { passive: false });
+
+  joyZone.addEventListener('touchmove', e => {
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (t.identifier === joyId) updateJoy(t.clientX, t.clientY);
+    }
+  }, { passive: false });
+
+  function resetJoy(e) {
+    for (const t of e.changedTouches) {
+      if (t.identifier === joyId) {
+        joyId = null;
+        joyKnob.style.transform = 'translate(0px, 0px)';
+        touchState.dx = 0;
+        touchState.dy = 0;
+      }
+    }
+  }
+  joyZone.addEventListener('touchend', resetJoy);
+  joyZone.addEventListener('touchcancel', resetJoy);
+
+  // Touch Buttons
+  function bindHold(id, prop) {
+    const el = document.getElementById(id);
+    el.addEventListener('touchstart', e => { e.preventDefault(); initAudio(); touchState[prop] = true; el.classList.add('active'); }, { passive: false });
+    el.addEventListener('touchend', e => { e.preventDefault(); touchState[prop] = false; el.classList.remove('active'); }, { passive: false });
+    el.addEventListener('touchcancel', () => { touchState[prop] = false; el.classList.remove('active'); });
+    el.addEventListener('mousedown', () => { touchState[prop] = true; el.classList.add('active'); });
+    el.addEventListener('mouseup', () => { touchState[prop] = false; el.classList.remove('active'); });
+  }
+  bindHold('btnNitro', 'nitro');
+  bindHold('btnDrift', 'drift');
+
+  document.getElementById('btnCar').addEventListener('click', () => { initAudio(); toggleCar(); });
+  document.getElementById('btnRadio').addEventListener('click', () => { toggleRadio(); });
+
+  function toggleCar() {
+    if (!running || player.hp <= 0) return;
+    if (player.inCar) {
+      const c = player.inCar;
+      player.inCar = null;
+      player.x = c.x + Math.cos(c.angle + Math.PI / 2) * 34;
+      player.y = c.y + Math.sin(c.angle + Math.PI / 2) * 34;
+      playTone(220, 0.1, 'square', 0.06);
+    } else {
+      let best = null, bestD = 75;
+      for (const c of cars) {
+        const d = Math.hypot(c.x - player.x, c.y - player.y);
+        if (d < bestD) { bestD = d; best = c; }
+      }
+      if (best) {
+        player.inCar = best;
+        playTone(340, 0.14, 'sawtooth', 0.08);
+        if (best.isPolice) addWanted(1);
+      } else {
+        showToast('GET CLOSER TO A CAR');
+      }
+    }
+  }
+
+  function addWanted(stars) {
+    player.wanted = Math.min(5, player.wanted + stars);
+    player.wantedTimer = 900;
+  }
+
+  // Collision Helpers
+  function hitsBuilding(x, y, r) {
+    for (const b of buildings) {
+      if (x + r > b.x && x - r < b.x + b.w && y + r > b.y && y - r < b.y + b.h) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function spawnSpark(x, y, color = '#ffea00', count = 8) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = 1.5 + Math.random() * 4;
+      particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 22, color });
+    }
+  }
+
+  // Main Game Loop
+  let running = false;
+  let frame = 0;
+  const cam = { x: player.x, y: player.y };
+
+  function update() {
+    frame++;
+    if (player.hp <= 0) return;
+
+    // Input vector
+    let ix = touchState.dx;
+    let iy = touchState.dy;
+    if (keys['w'] || keys['arrowup']) iy -= 1;
+    if (keys['s'] || keys['arrowdown']) iy += 1;
+    if (keys['a'] || keys['arrowleft']) ix -= 1;
+    if (keys['d'] || keys['arrowright']) ix += 1;
+
+    const mag = Math.hypot(ix, iy);
+    if (mag > 1) { ix /= mag; iy /= mag; }
+
+    const isNitro = keys['shift'] || touchState.nitro;
+    const isDrift = keys[' '] || touchState.drift;
+
+    // Player Movement
+    if (player.inCar) {
+      const c = player.inCar;
+      const throttle = -iy; // up on stick / W = forward
+      const steer = ix;
+
+      // Also support directional steering with joystick if pushed strongly
+      let accel = throttle * 0.34;
+      let maxSpd = 9.2;
+
+      if (isNitro && player.nitro > 1 && Math.abs(throttle) > 0.1) {
+        accel *= 1.9;
+        maxSpd = 14.5;
+        player.nitro = Math.max(0, player.nitro - 0.85);
+        particles.push({
+          x: c.x - Math.cos(c.angle) * 26,
+          y: c.y - Math.sin(c.angle) * 26,
+          vx: -Math.cos(c.angle) * 3 + (Math.random() - 0.5),
+          vy: -Math.sin(c.angle) * 3 + (Math.random() - 0.5),
+          life: 14, color: '#00e5ff'
+        });
+      } else {
+        player.nitro = Math.min(100, player.nitro + 0.25);
+      }
+
+      c.speed += accel;
+      c.speed *= isDrift ? 0.965 : 0.972;
+      if (c.speed > maxSpd) c.speed = maxSpd;
+      if (c.speed < -4.2) c.speed = -4.2;
+
+      if (Math.abs(c.speed) > 0.2) {
+        const turnRate = isDrift ? 0.085 : 0.058;
+        c.angle += steer * turnRate * (c.speed >= 0 ? 1 : -1);
+      }
+
+      const grip = isDrift ? 0.09 : 0.26;
+      const targetVx = Math.cos(c.angle) * c.speed;
+      const targetVy = Math.sin(c.angle) * c.speed;
+      c.vx += (targetVx - c.vx) * grip;
+      c.vy += (targetVy - c.vy) * grip;
+
+      if (isDrift && Math.abs(c.speed) > 3.5 && frame % 2 === 0) {
+        skidMarks.push({ x: c.x, y: c.y, a: c.angle, life: 160 });
+      }
+
+      const nx = c.x + c.vx;
+      const ny = c.y + c.vy;
+      if (!hitsBuilding(nx, c.y, 20) && nx > 30 && nx < OCEAN_X - 15) c.x = nx;
+      else { c.vx *= -0.4; c.speed *= -0.3; spawnSpark(c.x, c.y, '#ff9100', 5); }
+
+      if (!hitsBuilding(c.x, ny, 20) && ny > 30 && ny < WORLD - 30) c.y = ny;
+      else { c.vy *= -0.4; c.speed *= -0.3; spawnSpark(c.x, c.y, '#ff9100', 5); }
+
+      player.x = c.x;
+      player.y = c.y;
+      player.angle = c.angle;
+      speedDisplay.textContent = `${Math.round(Math.hypot(c.vx, c.vy) * 14)} MPH`;
+    } else {
+      // On foot
+      const walkSpd = isNitro ? 4.4 : 2.9;
+      if (mag > 0.1) {
+        player.angle = Math.atan2(iy, ix);
+        const nx = player.x + ix * walkSpd;
+        const ny = player.y + iy * walkSpd;
+        if (!hitsBuilding(nx, player.y, 12) && nx > 20 && nx < OCEAN_X - 10) player.x = nx;
+        if (!hitsBuilding(player.x, ny, 12) && ny > 20 && ny < WORLD - 20) player.y = ny;
+      }
+      player.nitro = Math.min(100, player.nitro + 0.3);
+      speedDisplay.textContent = 'ON FOOT';
+    }
+
+    // Wanted System & Police Spawning
+    if (player.wanted > 0) {
+      player.wantedTimer--;
+      if (player.wantedTimer <= 0) {
+        player.wanted = Math.max(0, player.wanted - 1);
+        player.wantedTimer = 700;
+      }
+      const policeCount = cars.filter(c => c.isPolice && c !== player.inCar).length;
+      if (policeCount < player.wanted && frame % 90 === 0) {
+        const ang = Math.random() * Math.PI * 2;
+        const sx = Math.max(80, Math.min(BEACH_X - 80, player.x + Math.cos(ang) * 580));
+        const sy = Math.max(80, Math.min(WORLD - 80, player.y + Math.sin(ang) * 580));
+        if (!hitsBuilding(sx, sy, 25)) spawnCar(sx, sy, true);
+      }
+    }
+
+    // Update AI Cars & Collisions
+    for (const c of cars) {
+      if (c === player.inCar) continue;
+      c.sirenPhase += 0.25;
+
+      if (c.isPolice && player.wanted > 0) {
+        // Chase player
+        const dx = player.x - c.x;
+        const dy = player.y - c.y;
+        const targetA = Math.atan2(dy, dx);
+        let diff = targetA - c.angle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        c.angle += Math.max(-0.07, Math.min(0.07, diff));
+        const pSpd = 4.6 + player.wanted * 0.65;
+        const nx = c.x + Math.cos(c.angle) * pSpd;
+        const ny = c.y + Math.sin(c.angle) * pSpd;
+        if (!hitsBuilding(nx, c.y, 20)) c.x = nx;
+        if (!hitsBuilding(c.x, ny, 20)) c.y = ny;
+      } else {
+        // Casual AI traffic
+        c.aiTimer--;
+        if (c.aiTimer <= 0) {
+          c.aiDir = Math.floor(Math.random() * 4);
+          c.aiTimer = 80 + Math.random() * 140;
+        }
+        const targetA = c.aiDir * (Math.PI / 2);
+        c.angle
